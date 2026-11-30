@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  kisanmitra-rag:
+    build:
+      context: ./rag-api
+      dockerfile: Dockerfile
+    image: kisanmitra-rag:latest
+    container_name: kisanmitra-rag-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8080
+      - CHROMA_PATH=/data/chroma
+    volumes:
+      # Mount existing EBS volume path (containing 1.54M vectors)
+      - ${HOST_CHROMA_PATH:-/mnt/chroma}:/data/chroma
+    networks:
+      - kisanmitra-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: kisanmitra-nagios
+    restart: unless-stopped
+    ports:
+      - "8085:80"
+    environment:
+      - NAGIOSADMIN_USER=${NAGIOSADMIN_USER:-nagiosadmin}
+      - NAGIOSADMIN_PASS=${NAGIOSADMIN_PASS:-kisanmitra123}
+      - NAGIOS_TIMEZONE=Asia/Kolkata
+    volumes:
+      - ./monitoring/nagios/conf.d:/opt/nagios/etc/conf.d:ro
+      - ./monitoring/nagios/custom-plugins:/opt/nagios/libexec/custom:ro
+      - nagios_var:/opt/nagios/var
+      # Mount Docker socket so Nagios can inspect container status
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Mount EBS volume read-only so Nagios can check disk space
+      - ${HOST_CHROMA_PATH:-/mnt/chroma}:/host_mnt/chroma:ro
+    depends_on:
+      kisanmitra-rag:
+        condition: service_started
+    networks:
+      - kisanmitra-net
+
+volumes:
+  nagios_var:
+
+networks:
+  kisanmitra-net:
+    driver: bridge

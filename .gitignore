@@ -11,3 +11,7 @@ books_test
 projectstrucure.md
 checkpoints
 venv
+docs
+*.opencode
+*.tfvars
+*.terraform
