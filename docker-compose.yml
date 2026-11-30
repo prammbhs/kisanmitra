@@ -41,8 +41,8 @@ services:
       - NAGIOS_DISABLE_SWAP=1
     entrypoint: >
       /bin/bash -c "
-      sed -i '/service_description.*Swap Usage/,+8 s/^/#/' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
-      sed -i '/service_description.*HTTP$$/,+8 s/^/#/' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
+      sed -i '/define service {/,/}/ { /service_description[[:space:]]*Swap Usage/ { h; :a; n; /}/!ba; d } }' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
+      sed -i '/define service {/,/}/ { /service_description[[:space:]]*HTTP$$/ { h; :b; n; /}/!bb; d } }' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
       exec /usr/local/bin/start_nagios
       "
     volumes:
