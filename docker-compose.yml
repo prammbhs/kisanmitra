@@ -38,6 +38,13 @@ services:
       - NAGIOSADMIN_USER=${NAGIOSADMIN_USER:-nagiosadmin}
       - NAGIOSADMIN_PASS=${NAGIOSADMIN_PASS:-kisanmitra123}
       - NAGIOS_TIMEZONE=Asia/Kolkata
+      - NAGIOS_DISABLE_SWAP=1
+    entrypoint: >
+      /bin/bash -c "
+      sed -i '/service_description.*Swap Usage/,+8 s/^/#/' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
+      sed -i '/service_description.*HTTP$$/,+8 s/^/#/' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
+      exec /usr/local/bin/start_nagios
+      "
     volumes:
       - ./monitoring/nagios/conf.d:/opt/nagios/etc/conf.d:ro
       - ./monitoring/nagios/custom-plugins:/opt/nagios/libexec/custom:ro

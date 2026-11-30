@@ -28,9 +28,15 @@ variable "allowed_ssh_cidr" {
 }
 
 variable "mount_point" {
-  description = "Mount directory on the host where the EBS volume will be mounted"
+  description = "Mount directory on the host where the EBS block device will be mounted"
   type        = string
   default     = "/mnt/chroma"
+}
+
+variable "chroma_data_subpath" {
+  description = "Subdirectory inside the mounted EBS volume where ChromaDB SQLite and index files reside"
+  type        = string
+  default     = ""
 }
 
 variable "environment" {

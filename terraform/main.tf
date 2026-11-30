@@ -240,8 +240,19 @@ resource "aws_instance" "kisanmitra_server" {
               echo "# Auto-generated from AWS SSM Parameter Store at $(date -u)" > $ENV_FILE
               chmod 600 $ENV_FILE
 
-              echo "HOST_CHROMA_PATH=$MOUNT_POINT" >> $ENV_FILE
+              # Support auto-detection of ChromaDB files if in a subdirectory like kcc_final
+              DETECTED_CHROMA_PATH="$MOUNT_POINT"
+              if [ -n "${var.chroma_data_subpath}" ] && [ -d "$MOUNT_POINT/${var.chroma_data_subpath}" ]; then
+                DETECTED_CHROMA_PATH="$MOUNT_POINT/${var.chroma_data_subpath}"
+              elif [ -d "$MOUNT_POINT/kcc_final" ]; then
+                DETECTED_CHROMA_PATH="$MOUNT_POINT/kcc_final"
+              fi
+
+              echo "HOST_CHROMA_PATH=$DETECTED_CHROMA_PATH" >> $ENV_FILE
               echo "CHROMA_PATH=/data/chroma" >> $ENV_FILE
+
+              # Ensure Nagios custom plugins have executable permissions permanently
+              chmod +x $APP_DIR/monitoring/nagios/custom-plugins/*.sh 2>/dev/null || true
 
               SSM_PATH="${var.ssm_parameter_prefix}"
               echo "Fetching application secrets from SSM parameter path: $SSM_PATH ..."
