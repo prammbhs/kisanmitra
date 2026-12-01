@@ -40,11 +40,18 @@ services:
       - NAGIOS_TIMEZONE=Asia/Kolkata
       - NAGIOS_DISABLE_SWAP=1
     entrypoint: >
-      /bin/bash -c "
-      sed -i '/define service {/,/}/ { /service_description[[:space:]]*Swap Usage/ { h; :a; n; /}/!ba; d } }' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
-      sed -i '/define service {/,/}/ { /service_description[[:space:]]*HTTP$$/ { h; :b; n; /}/!bb; d } }' /opt/nagios/etc/objects/localhost.cfg 2>/dev/null || true;
+      /bin/bash -c '
+      python3 -c "
+      import re, os;
+      p = \"/opt/nagios/etc/objects/localhost.cfg\";
+      if os.path.exists(p):
+          c = open(p).read();
+          c = re.sub(r\"define service\s*\{[^}]*service_description\s+Swap Usage[^}]*\}\", \"\", c);
+          c = re.sub(r\"define service\s*\{[^}]*service_description\s+HTTP\b[^}]*\}\", \"\", c);
+          open(p, \"w\").write(c)
+      " 2>/dev/null || true;
       exec /usr/local/bin/start_nagios
-      "
+      '
     volumes:
       - ./monitoring/nagios/conf.d:/opt/nagios/etc/conf.d:ro
       - ./monitoring/nagios/custom-plugins:/opt/nagios/libexec/custom:ro
